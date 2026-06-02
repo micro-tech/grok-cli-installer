@@ -1,0 +1,15 @@
+[package]
+name = "grok-cli-installer"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "grok-cli-installer"
+path = "src/main.rs"
+
+[dependencies]
+git2 = "0.21"
+tempfile = "3"
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+dirs = "6.0.0"
