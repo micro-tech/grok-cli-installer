@@ -74,8 +74,12 @@ fn test() -> Result<()> {
     }
     println!();
 
+    // Docs
+    println!("4. Copy documentation:");
+    println!("   README.md, CHANGELOG.md, docs/ → $HOME/.local/share/grok-cli/\n");
+
     // PATH info
-    println!("4. PATH configuration:");
+    println!("5. PATH configuration:");
     if cfg!(windows) {
         println!("   Would attempt to add install directory to user PATH using setx\n");
     } else {
@@ -83,7 +87,7 @@ fn test() -> Result<()> {
     }
 
     // Config
-    println!("5. Configuration:");
+    println!("6. Configuration:");
     println!("   Would prompt for Grok API key and thinking level");
     println!("   Would create: $HOME/.config/grok-cli/config.toml\n");
 
@@ -144,6 +148,35 @@ fn install() -> Result<()> {
         .context("Failed to copy binary to install location")?;
 
     println!("📦 Installed grok-cli to: {}", install_path.display());
+
+    // === Copy documentation ===
+    println!("\n📄 Copying documentation...");
+    let docs_target = home.join(".local").join("share").join("grok-cli");
+    fs::create_dir_all(&docs_target).ok();
+
+    // Copy common doc files if they exist
+    let doc_files = ["README.md", "CHANGELOG.md", "LICENSE"];
+    for file in &doc_files {
+        let src = repo_path.join(file);
+        if src.exists() {
+            if let Err(e) = fs::copy(&src, docs_target.join(file)) {
+                println!("⚠️  Could not copy {}: {}", file, e);
+            } else {
+                println!("   ✓ Copied {}", file);
+            }
+        }
+    }
+
+    // Copy docs/ directory if present
+    let docs_dir = repo_path.join("docs");
+    if docs_dir.exists() {
+        let target_docs = docs_target.join("docs");
+        if let Err(e) = copy_dir_recursive(&docs_dir, &target_docs) {
+            println!("⚠️  Could not copy docs/ directory: {}", e);
+        } else {
+            println!("   ✓ Copied docs/ directory");
+        }
+    }
 
     // === PATH handling ===
     if cfg!(windows) {
@@ -261,6 +294,23 @@ fn add_to_windows_path(install_dir: &PathBuf) -> Result<()> {
         println!("   Please manually add this folder to your PATH: {}", path_str);
     }
 
+    Ok(())
+}
+
+/// Recursively copies a directory and its contents.
+fn copy_dir_recursive(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<()> {
+    fs::create_dir_all(dst)?;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let src_path = entry.path();
+        let dst_path = dst.join(entry.file_name());
+
+        if src_path.is_dir() {
+            copy_dir_recursive(&src_path, &dst_path)?;
+        } else {
+            fs::copy(&src_path, &dst_path)?;
+        }
+    }
     Ok(())
 }
 

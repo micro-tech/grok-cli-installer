@@ -130,7 +130,7 @@
       "description": "Ensure temp dirs are cleaned, robust error handling and logging",
       "id": 7,
       "priority": "medium",
-      "status": "in_progress",
+      "status": "done",
       "subtasks": [
         {
           "status": "pending",
