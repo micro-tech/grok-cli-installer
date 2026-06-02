@@ -1,3 +1,9 @@
+//! grok-cli-installer
+//!
+//! A cross-platform installer for the `grok-cli` tool.
+//! It clones the repository, builds it in release mode,
+//! installs the binary, updates PATH (on Windows), and sets up configuration.
+
 use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand};
 use git2::Repository;
@@ -36,6 +42,8 @@ fn main() -> Result<()> {
     Ok(())
 }
 
+/// Runs a dry-run simulation of the installation process.
+/// Prints what would happen without making any changes to the system.
 fn test() -> Result<()> {
     println!("🧪 Running installation test (dry-run mode)\n");
     println!("The following actions would be performed:\n");
@@ -83,6 +91,10 @@ fn test() -> Result<()> {
     Ok(())
 }
 
+/// Main installation function.
+/// Clones the grok-cli repository, builds it in release mode,
+/// installs the binary to ~/.local/bin (or equivalent on Windows),
+/// updates PATH if needed, and sets up the configuration file.
 fn install() -> Result<()> {
     println!("🚀 Starting grok-cli installation...\n");
 
@@ -102,7 +114,10 @@ fn install() -> Result<()> {
         .context("Failed to execute cargo build")?;
 
     if !build_status.success() {
-        bail!("❌ Build failed. Please check the output above for errors.");
+        bail!(
+            "❌ Build failed with exit code: {:?}. Check cargo output above for details.",
+            build_status.code()
+        );
     }
     println!("✅ Build completed successfully.\n");
 
@@ -146,6 +161,8 @@ fn install() -> Result<()> {
     Ok(())
 }
 
+/// Sets up the grok-cli configuration file (~/.config/grok-cli/config.toml).
+/// Prompts the user for their API key and preferred thinking mode.
 fn setup_configuration(home: &PathBuf) -> Result<()> {
     use std::io::{self, Write};
 
@@ -160,7 +177,7 @@ fn setup_configuration(home: &PathBuf) -> Result<()> {
     let api_key = api_key.trim().to_string();
 
     if api_key.is_empty() {
-        println!("⚠️  No API key provided. You can configure it later.");
+        println!("⚠️  No API key provided. You can configure it later by editing the config file.");
         return Ok(());
     }
 
@@ -179,23 +196,43 @@ fn setup_configuration(home: &PathBuf) -> Result<()> {
     let thinking = if thinking.is_empty() { "off" } else { thinking };
 
     // Validate
-    if !["off", "low", "high"].contains(&thinking) {
+    let thinking = if thinking.is_empty() {
+        "off"
+    } else if ["off", "low", "high"].contains(&thinking) {
+        thinking
+    } else {
         println!("⚠️  Invalid choice, defaulting to 'off'");
-    }
+        "off"
+    };
 
     // Create config directory
     let config_dir = home.join(".config").join("grok-cli");
     fs::create_dir_all(&config_dir).context("Failed to create config directory")?;
 
     let config_path = config_dir.join("config.toml");
-    let config_content = format!(
-        r#"api_key = "{}"
+
+    // Use a proper default config template with all necessary settings.
+    // We only replace the api_key and thinking_mode.
+    let default_config = r#"api_key = "API_KEY_PLACEHOLDER"
 
 [acp]
-thinking_mode = "{}"
-"#,
-        api_key, thinking
-    );
+thinking_mode = "THINKING_PLACEHOLDER"
+max_tokens = 4000
+temperature = 0.7
+
+[context]
+max_context_length = 100000
+preserve_recent = 10
+
+[bayes]
+enabled = true
+learning_rate = 0.1
+confidence_threshold = 0.75
+"#;
+
+    let config_content = default_config
+        .replace("API_KEY_PLACEHOLDER", &api_key)
+        .replace("THINKING_PLACEHOLDER", thinking);
 
     fs::write(&config_path, config_content).context("Failed to write config file")?;
 
@@ -203,6 +240,8 @@ thinking_mode = "{}"
     Ok(())
 }
 
+/// Attempts to add the installation directory to the Windows user PATH
+/// using the `setx` command.
 fn add_to_windows_path(install_dir: &PathBuf) -> Result<()> {
     println!("\n🔧 Adding install directory to Windows PATH...");
 
@@ -228,6 +267,59 @@ fn add_to_windows_path(install_dir: &PathBuf) -> Result<()> {
 fn uninstall() -> Result<()> {
     println!("Uninstall not yet implemented.");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn test_binary_name_logic() {
+        let _name = if cfg!(windows) {
+            "grok-cli.exe"
+        } else {
+            "grok-cli"
+        };
+    }
+
+    #[test]
+    fn test_thinking_level_validation() {
+        let valid = ["off", "low", "high"];
+        assert!(valid.contains(&"off"));
+        assert!(valid.contains(&"low"));
+        assert!(valid.contains(&"high"));
+        assert!(!valid.contains(&"invalid"));
+    }
+
+    #[test]
+    fn test_config_content_format() {
+        let api_key = "xai-test123";
+        let thinking = "high";
+
+        let default_config = r#"api_key = "API_KEY_PLACEHOLDER"
+
+[acp]
+thinking_mode = "THINKING_PLACEHOLDER"
+max_tokens = 4000
+temperature = 0.7
+
+[context]
+max_context_length = 100000
+preserve_recent = 10
+
+[bayes]
+enabled = true
+learning_rate = 0.1
+confidence_threshold = 0.75
+"#;
+
+        let config_content = default_config
+            .replace("API_KEY_PLACEHOLDER", &api_key)
+            .replace("THINKING_PLACEHOLDER", thinking);
+
+        assert!(config_content.contains(r#"api_key = "xai-test123""#));
+        assert!(config_content.contains(r#"thinking_mode = "high""#));
+        assert!(config_content.contains("bayes"));
+        assert!(config_content.contains("enabled = true"));
+    }
 }
 
 

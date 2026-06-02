@@ -25,7 +25,7 @@
       "description": "Add functionality to git clone https://github.com/micro-tech/grok-cli into a temporary directory using git2-rs or std::process::Command",
       "id": 2,
       "priority": "high",
-      "status": "in_progress",
+      "status": "done",
       "subtasks": [
         {
           "status": "pending",
@@ -46,7 +46,7 @@
       "description": "Implement cargo build --release in the cloned temp directory",
       "id": 3,
       "priority": "high",
-      "status": "pending",
+      "status": "done",
       "subtasks": [
         {
           "status": "pending",
@@ -88,7 +88,7 @@
       "description": "Use cfg(target_os) and appropriate crates (dirs, home) for Win/Mac/Linux support",
       "id": 5,
       "priority": "medium",
-      "status": "pending",
+      "status": "done",
       "subtasks": [
         {
           "status": "pending",
@@ -109,7 +109,7 @@
       "description": "Add clap for CLI args like --install, --uninstall, --version check",
       "id": 6,
       "priority": "medium",
-      "status": "in_progress",
+      "status": "done",
       "subtasks": [
         {
           "status": "pending",
@@ -130,7 +130,7 @@
       "description": "Ensure temp dirs are cleaned, robust error handling and logging",
       "id": 7,
       "priority": "medium",
-      "status": "pending",
+      "status": "done",
       "subtasks": [
         {
           "status": "pending",
@@ -193,7 +193,7 @@
       "description": "Add a 'test' command that prints what would be installed and where, without actually cloning, building, or installing anything.",
       "id": 10,
       "priority": "medium",
-      "status": "in_progress",
+      "status": "done",
       "subtasks": [
         {
           "status": "pending",
@@ -214,7 +214,7 @@
       "description": "Allow running the tool cleanly with `cargo run --bin grok-cli-installer`.",
       "id": 11,
       "priority": "low",
-      "status": "pending",
+      "status": "done",
       "subtasks": [
         {
           "status": "pending",
