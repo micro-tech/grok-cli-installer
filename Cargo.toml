@@ -8,7 +8,6 @@ name = "grok-cli-installer"
 path = "src/main.rs"
 
 [dependencies]
-git2 = "0.21"
 tempfile = "3"
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }

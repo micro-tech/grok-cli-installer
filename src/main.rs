@@ -6,7 +6,6 @@
 
 use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand};
-use git2::Repository;
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
@@ -106,8 +105,15 @@ fn install() -> Result<()> {
     let temp_dir = tempdir().context("Failed to create temporary directory")?;
     let repo_path = temp_dir.path();
 
-    Repository::clone("https://github.com/micro-tech/grok-cli", repo_path)
-        .context("Failed to clone repository")?;
+    let clone_status = Command::new("git")
+        .args(["clone", "--depth", "1", "https://github.com/micro-tech/grok-cli", "."])
+        .current_dir(repo_path)
+        .status()
+        .context("Failed to execute git clone")?;
+
+    if !clone_status.success() {
+        bail!("git clone failed with exit code: {:?}", clone_status.code());
+    }
     println!("✅ Repository cloned successfully.\n");
 
     println!("🔨 Building grok-cli in release mode (this may take a while)...");
